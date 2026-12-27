@@ -35,13 +35,4 @@ struct SliderReal {
 
 } // uniform
 
-namespace varying {
-
-struct Chord { blink_Scale value; };
-struct Env { float value; };
-struct Option { int64_t value; };
-struct SliderInt { int64_t value; };
-struct SliderReal { float value; };
-
-} // varying
 } // blink

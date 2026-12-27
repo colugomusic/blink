@@ -112,6 +112,12 @@ public:
 		cache_.dirt = { -1, -1 };
 	}
 
+	// Call this if the place where the next point will be reached might have changed.
+	void invalidate_next_point()
+	{
+		cache_.dirt[1] = -1;
+	}
+
 private:
 
 	// Two points are kept in cache because the transformation might be expensive (?)
@@ -222,6 +228,10 @@ public:
 		uint64_t unit_state_id;
 		std::function<blink_Position(blink_Position, float*)> transform_position;
 
+		// True if transform_position can give a different answer each vector for points
+		// which haven't been reached yet.
+		bool points_can_move { false };
+
 		struct
 		{
 			const blink_UniformOptionData* reverse;
@@ -258,6 +268,11 @@ public:
 		const auto& resets { traverser_.get_resets() };
 
 		config.outputs.positions->rotate_prev_pos();
+
+		if (config.points_can_move)
+		{
+			unit_calculator_.invalidate_next_point();
+		}
 
 		for (int i = 0; i < count; i++)
 		{

@@ -161,19 +161,36 @@ typedef union {
 	blink_UniformSliderRealData slider_real;
 } blink_UniformParamData;
 
+// The uniform param data describes the entire block. Varying param data arrives while
+// the block is being played (e.g. because of something the user is doing with a MIDI
+// controller), so there is no way of knowing in advance what it's going to be.
 typedef enum {
+	// Combine the value with the uniform value, in the same way as the parameter's
+	// blink_ApplyOffsetFn. That's a sum by default, but it's a multiplication for
+	// some parameters (e.g. BLINK_STD_UUID_AMP.)
 	blink_VaryingValueMode_Offset   = 1 << 0,
+	// Use the value instead of the uniform value.
 	blink_VaryingValueMode_Override = 1 << 1,
 } blink_VaryingValueMode;
 
 typedef struct {
 	blink_ParamIdx param_idx;
 	blink_VaryingValueMode mode;
+	// This is what the value should be at the end of the vector. Plugins should
+	// smooth out the change from the previous value.
 	float value;
 } blink_VaryingValue;
 
-typedef union {
+// The host only sends values for parameters which have blink_ParamFlags_Varying, and
+// at most one value for each of them per vector.
+//
+// A value stays in effect until the unit receives another one for the same parameter,
+// or is reset. The first one after a reset should be applied immediately, without any
+// smoothing. If a unit hasn't received one since it was reset then only the uniform
+// data applies.
+typedef struct {
 	size_t count;
+	// May be NULL if count is zero.
 	const blink_VaryingValue* values;
 } blink_VaryingParamData;
 
@@ -194,7 +211,7 @@ typedef enum {
 	blink_ParamFlags_MovesDisplay               = 1 << 10, // Editing should trigger a visual update
 	blink_ParamFlags_ShowButton                 = 1 << 11,
 	blink_ParamFlags_ShowInContextMenu          = 1 << 12,
-	blink_ParamFlags_Varying                    = 1 << 13,
+	blink_ParamFlags_Varying                    = 1 << 13, // The plugin responds to blink_VaryingParamData for this parameter
 	blink_ParamFlags_FrequencyResponseBandParam = 1 << 14, // Should only be shown when the associated band is selected.
 	blink_ParamFlags_UpdateParamSettings        = 1 << 15, // The host should call blink_get_param_settings and respond accordingly whenever this parameter's value changes.
 } blink_ParamFlags;
@@ -512,6 +529,7 @@ typedef struct {
 	blink_VectorID vector_id;
 	// Where are we relative to the left edge of the block?
 	blink_Position* positions;
+	// Values which have arrived since the previous vector.
 	blink_VaryingParamData param_data;
 } blink_VaryingData;
 

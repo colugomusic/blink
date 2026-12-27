@@ -1332,6 +1332,11 @@ auto begin_unit_process(Host* host, const PluginInterface& plugin, blink_Instanc
 	process.active_buffer_units++;
 }
 
+auto reset_unit(Host* host, blink_UnitIdx unit_idx) -> blink_Error {
+	const auto& process = host->unit.get<UnitProcess>(unit_idx.value);
+	return read::iface(*host, process.plugin_idx.value).unit_reset(process.local_idx.value);
+}
+
 auto effect_process(Host* host, blink_UnitIdx unit_idx, const blink_VaryingData& varying, const blink_UniformData& uniform, const float* in, float* out) -> blink_Error {
 	auto process_fn = [&varying, &uniform, in, out](const PluginInterface& plugin_iface, blink::LocalUnitIdx local_idx) -> blink_Error {
 		return plugin_iface.effect.process(local_idx.value, &varying, &uniform, in, out);

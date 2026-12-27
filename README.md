@@ -53,3 +53,14 @@ There are five types of plugin parameter: Chord, Envelope, Option, SliderInt and
 Every parameter has a UUID associated with it. Some standard UUIDs are defined in [/include/blink_std.h](/include/blink_std.h).
 
 UUIDs are unique to particular concepts, not specific parameters. For example "ca2529db-e7bd-4019-9a07-22aee24526d1" is a standard identifier which refers to the general concept of "pitch". If two different plugins each expose an envelope parameter which use this same identifier, Blockhead will automatically associate them together, enabling features such as cross-plugin manipulation and hotswitching.
+
+### Varying parameter data
+
+Most parameter data is "uniform", which means that it describes the entire block and is known in advance. The host can also send "varying" values while the block is being played, for example when Blockhead plays a block as an instrument.
+
+Plugins choose which parameters respond to this by giving them `blink_ParamFlags_Varying`. It's optional. The values arrive in `blink_VaryingData::param_data`, and are combined with the uniform data by the plugin. The rules are described in [/include/blink.h](/include/blink.h).
+
+The C++ library has some helpers for this:
+- `blink::varying::Params` receives the values and smooths them.
+- `blink::varying::apply` combines them with the uniform values.
+- `blink::transform::Tape` and `blink::transform::Stretch` can be given a varying pitch or speed. Samplers need this because the position in the sample depends on every value which has arrived so far.

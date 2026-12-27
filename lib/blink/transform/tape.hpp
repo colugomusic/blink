@@ -3,9 +3,12 @@
 #include "blink.h"
 #include "calculators/pitch.hpp"
 #include "calculators/reverse.hpp"
+#include "calculators/varying_rate.hpp"
 #include "calculators/warp.hpp"
 #include "correction_grains.hpp"
 #include "blink/traverser.hpp"
+#include "blink/varying.hpp"
+#include <optional>
 #include <snd/frame-pos.hpp>
 
 namespace blink {
@@ -24,6 +27,10 @@ struct Tape {
 			const blink_UniformOptionData* reverse {};
 		} option; 
 		const blink_WarpPoints* warp_points {};
+		// Null if the pitch hasn't been given a varying value.
+		const varying::Real* varying_pitch {};
+		// blink_UniformData::data_offset. Only used if there is a varying pitch.
+		int64_t data_offset {};
 		struct {
 			struct {
 				bool pitch {};
@@ -33,6 +40,8 @@ struct Tape {
 		} outputs;
 	}; 
 	void xform(Config config, const BlockPositions& block_positions, int count); 
+	// Call this when the unit is reset, if the varying pitch is used.
+	void reset() { calculators_.varying_rate.reset(); }
 	auto& get_pitched_positions() const { return stage_.positions.pitched; }
 	auto& get_warped_positions() const { return stage_.positions.warped; }
 	auto& get_reversed_positions() const { return stage_.positions.reversed; }
@@ -41,6 +50,7 @@ struct Tape {
 	auto& get_correction_grains() const { return stage_.correction_grains; } 
 private: 
 	void apply_pitch(const Config& config, const BlockPositions& block_positions, int count);
+	void apply_varying_pitch(const Config& config, const BlockPositions& block_positions, int count);
 	void apply_sample_offset(const Config& config);
 	void apply_warp(const Config& config, int count);
 	void apply_reverse(const Config& config, int count); 
@@ -58,6 +68,7 @@ private:
 	} stage_; 
 	struct {
 		calculators::Pitch pitch;
+		calculators::VaryingRate varying_rate;
 		calculators::Warp warp;
 		calculators::Reverse reverse;
 	} calculators_;
@@ -65,6 +76,7 @@ private:
 
 inline void Tape::xform(Config config, const BlockPositions& block_positions, int count) {
 	apply_pitch(config, block_positions, count);
+	apply_varying_pitch(config, block_positions, count);
 	apply_sample_offset(config);
 	apply_warp(config, count);
 	apply_reverse(config, count);
@@ -78,6 +90,26 @@ inline void Tape::apply_pitch(const Config& config, const BlockPositions& block_
 	calculator_config.outputs.positions = &stage_.positions.pitched;
 	calculator_config.outputs.derivatives = config.outputs.derivatives.pitch ? &stage_.derivatives.pitched : nullptr; 
 	calculators_.pitch.xform(calculator_config, block_positions, count);
+}
+
+inline void Tape::apply_varying_pitch(const Config& config, const BlockPositions& block_positions, int count) {
+	std::optional<calculators::VaryingRate::Input> input;
+	if (config.varying_pitch) {
+		input.emplace();
+		if (config.varying_pitch->mode == blink_VaryingValueMode_Override) {
+			input->mode   = calculators::VaryingRate::Mode::replace;
+			input->values = math::convert::p_to_ff(config.varying_pitch->values + config.transpose);
+		}
+		else {
+			input->values = math::convert::p_to_ff(config.varying_pitch->values);
+		}
+	}
+	calculators::VaryingRate::Config calculator_config;
+	calculator_config.input = input ? &*input : nullptr;
+	calculator_config.data_offset = config.data_offset;
+	calculator_config.outputs.positions = &stage_.positions.pitched;
+	calculator_config.outputs.derivatives = config.outputs.derivatives.pitch ? &stage_.derivatives.pitched : nullptr;
+	calculators_.varying_rate.xform(calculator_config, block_positions, count);
 }
 
 inline void Tape::apply_sample_offset(const Config& config) {
@@ -110,7 +142,7 @@ inline void Tape::apply_reverse(const Config& config, int count) {
 	sub_calculators.pitch_config.pitch = config.env.pitch;
 	sub_calculators.pitch_config.transpose = config.transpose;
 
-	const auto transform_position { [&sub_calculators, &config](blink_Position p, float* derivative)
+	const auto transform_position { [this, &sub_calculators, &config](blink_Position p, float* derivative)
 	{
 		auto x { static_cast<blink_Position>(p) };
 
@@ -132,6 +164,7 @@ inline void Tape::apply_reverse(const Config& config, int count) {
 			x *= *derivative;
 		}
 
+		x = calculators_.varying_rate.map_point(p, x, derivative);
 		x -= config.sample_offset;
 
 		if (config.warp_points && config.warp_points->count > 0)
@@ -162,6 +195,7 @@ inline void Tape::apply_reverse(const Config& config, int count) {
 	calculator_config.outputs.correction_grains = config.outputs.correction_grains ? &stage_.correction_grains : nullptr;
 	calculator_config.unit_state_id = config.unit_state_id;
 	calculator_config.transform_position = transform_position;
+	calculator_config.points_can_move = calculators_.varying_rate.is_active();
 
 	calculators_.reverse(calculator_config, stage_.positions.warped, count);
 }

@@ -15,6 +15,7 @@ target_sources(blink-common PUBLIC
 		${CMAKE_CURRENT_LIST_DIR}/../blink/transform/calculators/pitch.hpp
 		${CMAKE_CURRENT_LIST_DIR}/../blink/transform/calculators/reverse.hpp
 		${CMAKE_CURRENT_LIST_DIR}/../blink/transform/calculators/speed.hpp
+		${CMAKE_CURRENT_LIST_DIR}/../blink/transform/calculators/varying_rate.hpp
 		${CMAKE_CURRENT_LIST_DIR}/../blink/transform/calculators/warp.hpp
 		${CMAKE_CURRENT_LIST_DIR}/../blink/transform/correction_grains.hpp
 		${CMAKE_CURRENT_LIST_DIR}/../blink/transform/stretch.hpp
@@ -31,6 +32,7 @@ target_sources(blink-common PUBLIC
 		${CMAKE_CURRENT_LIST_DIR}/../blink/traverser.hpp
 		${CMAKE_CURRENT_LIST_DIR}/../blink/tweak.hpp
 		${CMAKE_CURRENT_LIST_DIR}/../blink/types.hpp
+		${CMAKE_CURRENT_LIST_DIR}/../blink/varying.hpp
 		${CMAKE_CURRENT_LIST_DIR}/../blink/quiet-include.hpp
 )
 target_sources(blink-common PRIVATE
