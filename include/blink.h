@@ -225,6 +225,17 @@ typedef enum {
 } blink_EnvFlags;
 
 //++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+// Plugin Flags
+//++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+typedef enum {
+	blink_PluginFlags_None                 = 1 << 0,
+	blink_PluginFlags_DefaultNoteTriggered = 1 << 1, // Only for effects. When the host can play the effect with notes, it should only process audio while a note is playing, unless the user chooses otherwise. Without this it processes audio all the time by default.
+	blink_PluginFlags_EnableWarpMarkers    = 1 << 2, // Blockhead should enable warp markers. From the plugin's perspective this just means warp data will be passed in to process(). It is up to the plugin to interpret this data.
+	blink_PluginFlags_HasIcon              = 1 << 3, // The host will try to find an icon resource at res/icon.png. If there isn't one, a default icon will be used.
+	blink_PluginFlags_Spectral             = 1 << 4, // Blockhead should show the spectral analysis of the baked block by default instead of the audio waveform.
+} blink_PluginFlags;
+
+//++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 // Resource Data
 //++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 typedef struct {
@@ -251,16 +262,8 @@ typedef struct {
 	// The plugin version string
 	// Usual format is something like v0.0.0
 	blink_StaticString version; 
-	// If this is true, the host will try to find an icon resource at res/icon.png
-	// If there isn't one, a default icon will be used
-	blink_Bool has_icon;
-	// True if Blockhead should enable warp markers. From the plugin's
-	// perspective this just means warp data will be passed in to process().
-	// It is up to the plugin to interpret this data.
-	blink_Bool enable_warp_markers; 
-	// True if Blockhead should show the spectral analysis of the baked block
-	// by default instead of the audio waveform.
-	blink_Bool spectral;
+	// blink_PluginFlags
+	blink_Flags flags;
 } blink_PluginInfo;
 
 typedef blink_Bool (*blink_GetGridLine)(int index, float* out);
@@ -483,7 +486,7 @@ typedef struct {
 	// has been performed
 	double* sculpted_sample_positions; 
 	// The sample position after time warping has been performed
-	// Blockhead will always pass null if blink_sampler_enable_warp_markers() returns false
+	// Blockhead will always pass null if the plugin doesn't have blink_PluginFlags_EnableWarpMarkers
 	double* warped_sample_positions; 
 	// The block position after being transformed by parameter settings but before time warping
 	// has been performed.
@@ -491,7 +494,7 @@ typedef struct {
 	// equal to the song rate
 	double* sculpted_block_positions; 
 	// The block position after time warping has been performed
-	// Blockhead will always pass null if blink_sampler_enable_warp_markers() returns false
+	// Blockhead will always pass null if the plugin doesn't have blink_PluginFlags_EnableWarpMarkers
 	// This will differ from warped_sample_positions when the sample rate of the sample is not
 	// equal to the song rate
 	double* warped_block_positions; 
