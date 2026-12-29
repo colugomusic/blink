@@ -25,6 +25,7 @@
 #define BLINK_STD_CATEGORY_DELAY        "Delay"
 #define BLINK_STD_CATEGORY_DESTRUCTION  "Destruction"
 #define BLINK_STD_CATEGORY_DYNAMICS     "Dynamics"
+#define BLINK_STD_CATEGORY_EQUALIZER    "Equalizer"
 #define BLINK_STD_CATEGORY_FILTERS      "Filters"
 #define BLINK_STD_CATEGORY_SPACE        "Space"
 #define BLINK_STD_CATEGORY_TONAL        "Tonal"
