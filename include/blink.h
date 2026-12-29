@@ -251,12 +251,14 @@ typedef struct {
 	blink_UUID uuid; 
 	// The name of the plugin
 	blink_StaticString name; 
+	// The name of the company or person who made the plugin
+	// May be null if there isn't one
+	blink_StaticString vendor;
 	// The plugin category as a list of strings delimited by '|'
 	// e.g. 
 	//	"Destruction"
 	//	"Filters|Butterworth"
 	//	"Space|Reverbs"
-	// 	"Developer Name|Phasers" 
 	// May be null for no category
 	blink_StaticString category; 
 	// The plugin version string
